@@ -265,3 +265,55 @@ CREATE TABLE "TestResult" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "TestResult_pkey" PRIMARY KEY ("id")
 );
+CREATE TABLE "GitHubConnection" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "githubUserId" TEXT NOT NULL,
+    "githubUsername" TEXT NOT NULL,
+    "encryptedToken" TEXT NOT NULL,
+    "scopes" TEXT[] DEFAULT ARRAY[]::TEXT[],
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "lastSyncedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "GitHubConnection_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "RepositoryRecord" (
+    "id" TEXT NOT NULL,
+    "connectionId" TEXT NOT NULL,
+    "projectId" TEXT,
+    "githubRepoId" TEXT NOT NULL,
+    "fullName" TEXT NOT NULL,
+    "defaultBranch" TEXT NOT NULL DEFAULT 'main',
+    "isPrivate" BOOLEAN NOT NULL DEFAULT true,
+    "htmlUrl" TEXT NOT NULL,
+    "description" TEXT,
+    "language" TEXT,
+    "lastSyncedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "RepositoryRecord_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "TechCatalogEntry" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "category" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
+    "officialWebsite" TEXT NOT NULL,
+    "sourceRepository" TEXT,
+    "license" TEXT NOT NULL,
+    "commercialUseAllowed" BOOLEAN,
+    "licenseNotes" TEXT,
+    "apiAvailable" BOOLEAN NOT NULL DEFAULT false,
+    "pricingSummary" TEXT NOT NULL,
+    "hardwareRequirements" TEXT,
+    "compatibility" TEXT[] DEFAULT ARRAY[]::TEXT[],
+    "securityConsiderations" TEXT,
+    "integrationNotes" TEXT,
+    "lastVerifiedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "TechCatalogEntry_pkey" PRIMARY KEY ("id")
+);
