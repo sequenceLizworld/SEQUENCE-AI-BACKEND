@@ -317,3 +317,49 @@ CREATE TABLE "TechCatalogEntry" (
     "updatedAt" TIMESTAMP(3) NOT NULL,
     CONSTRAINT "TechCatalogEntry_pkey" PRIMARY KEY ("id")
 );
+CREATE TABLE "SelfDevProposal" (
+    "id" TEXT NOT NULL,
+    "createdById" TEXT NOT NULL,
+    "reviewedById" TEXT,
+    "title" TEXT NOT NULL,
+    "rationale" TEXT NOT NULL,
+    "targetFiles" TEXT[] DEFAULT ARRAY[]::TEXT[],
+    "branchName" TEXT,
+    "diffSummary" TEXT NOT NULL,
+    "testReport" TEXT,
+    "securityCheckNotes" TEXT,
+    "backupSnapshot" JSONB,
+    "status" "ProposalStatus" NOT NULL DEFAULT 'AWAITING_OWNER_APPROVAL',
+    "reviewNotes" TEXT,
+    "appliedAt" TIMESTAMP(3),
+    "rolledBackAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "SelfDevProposal_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "AuditLog" (
+    "id" TEXT NOT NULL,
+    "actorId" TEXT,
+    "action" TEXT NOT NULL,
+    "resourceType" TEXT NOT NULL,
+    "resourceId" TEXT,
+    "details" JSONB,
+    "ipAddress" TEXT,
+    "userAgent" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "AuditLog_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "SecurityEvent" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT,
+    "eventType" TEXT NOT NULL,
+    "severity" "SecuritySeverity" NOT NULL DEFAULT 'MEDIUM',
+    "description" TEXT NOT NULL,
+    "ipAddress" TEXT,
+    "metadata" JSONB,
+    "resolved" BOOLEAN NOT NULL DEFAULT false,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "SecurityEvent_pkey" PRIMARY KEY ("id")
+);
