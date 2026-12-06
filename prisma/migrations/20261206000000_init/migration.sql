@@ -101,3 +101,58 @@ CREATE TABLE "AIModelConfig" (
     "updatedAt" TIMESTAMP(3) NOT NULL,
     CONSTRAINT "AIModelConfig_pkey" PRIMARY KEY ("id")
 );
+CREATE TABLE "Conversation" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "projectId" TEXT,
+    "modelId" TEXT,
+    "title" TEXT NOT NULL DEFAULT 'New Conversation',
+    "systemPrompt" TEXT,
+    "isArchived" BOOLEAN NOT NULL DEFAULT false,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "Conversation_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "Message" (
+    "id" TEXT NOT NULL,
+    "conversationId" TEXT NOT NULL,
+    "role" "MessageRole" NOT NULL,
+    "content" TEXT NOT NULL,
+    "tokenCount" INTEGER NOT NULL DEFAULT 0,
+    "metadata" JSONB,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "Message_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "AIUsageRecord" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "providerId" TEXT NOT NULL,
+    "modelConfigId" TEXT,
+    "conversationId" TEXT,
+    "operationType" TEXT NOT NULL DEFAULT 'CHAT',
+    "promptTokens" INTEGER NOT NULL DEFAULT 0,
+    "completionTokens" INTEGER NOT NULL DEFAULT 0,
+    "totalTokens" INTEGER NOT NULL DEFAULT 0,
+    "estimatedCostUsd" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "latencyMs" INTEGER NOT NULL DEFAULT 0,
+    "success" BOOLEAN NOT NULL DEFAULT true,
+    "errorMessage" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "AIUsageRecord_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "BrainPlan" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "projectId" TEXT,
+    "goal" TEXT NOT NULL,
+    "reasoningSummary" TEXT,
+    "status" "TaskStatus" NOT NULL DEFAULT 'PENDING',
+    "requiresApproval" BOOLEAN NOT NULL DEFAULT false,
+    "resultSummary" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "BrainPlan_pkey" PRIMARY KEY ("id")
+);
