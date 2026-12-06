@@ -48,3 +48,56 @@ CREATE TABLE "PasswordResetToken" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "PasswordResetToken_pkey" PRIMARY KEY ("id")
 );
+CREATE TABLE "EmailVerificationToken" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "tokenHash" TEXT NOT NULL,
+    "expiresAt" TIMESTAMP(3) NOT NULL,
+    "usedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "EmailVerificationToken_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "SystemModuleConfig" (
+    "id" TEXT NOT NULL,
+    "moduleKey" TEXT NOT NULL,
+    "displayName" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
+    "isEnabled" BOOLEAN NOT NULL DEFAULT true,
+    "config" JSONB,
+    "updatedBy" TEXT,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "SystemModuleConfig_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "AIProvider" (
+    "id" TEXT NOT NULL,
+    "slug" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "isEnabled" BOOLEAN NOT NULL DEFAULT true,
+    "isConfigured" BOOLEAN NOT NULL DEFAULT false,
+    "baseUrl" TEXT,
+    "metadata" JSONB,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "AIProvider_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "AIModelConfig" (
+    "id" TEXT NOT NULL,
+    "providerId" TEXT NOT NULL,
+    "modelId" TEXT NOT NULL,
+    "displayName" TEXT NOT NULL,
+    "isDefault" BOOLEAN NOT NULL DEFAULT false,
+    "isEnabled" BOOLEAN NOT NULL DEFAULT true,
+    "supportsStreaming" BOOLEAN NOT NULL DEFAULT true,
+    "supportsTools" BOOLEAN NOT NULL DEFAULT true,
+    "maxContextTokens" INTEGER NOT NULL DEFAULT 128000,
+    "maxOutputTokens" INTEGER NOT NULL DEFAULT 8192,
+    "inputCostPer1M" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "outputCostPer1M" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "AIModelConfig_pkey" PRIMARY KEY ("id")
+);
