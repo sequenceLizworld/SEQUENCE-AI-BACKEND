@@ -156,3 +156,55 @@ CREATE TABLE "BrainPlan" (
     "updatedAt" TIMESTAMP(3) NOT NULL,
     CONSTRAINT "BrainPlan_pkey" PRIMARY KEY ("id")
 );
+CREATE TABLE "BrainTask" (
+    "id" TEXT NOT NULL,
+    "planId" TEXT NOT NULL,
+    "stepOrder" INTEGER NOT NULL,
+    "title" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
+    "serviceTarget" TEXT NOT NULL,
+    "dependsOnTaskIds" TEXT[] DEFAULT ARRAY[]::TEXT[],
+    "status" "TaskStatus" NOT NULL DEFAULT 'PENDING',
+    "requiresApproval" BOOLEAN NOT NULL DEFAULT false,
+    "inputPayload" JSONB,
+    "outputPayload" JSONB,
+    "errorMessage" TEXT,
+    "startedAt" TIMESTAMP(3),
+    "completedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "BrainTask_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "Memory" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "projectId" TEXT,
+    "category" "MemoryCategory" NOT NULL,
+    "title" TEXT NOT NULL,
+    "content" TEXT NOT NULL,
+    "tags" TEXT[] DEFAULT ARRAY[]::TEXT[],
+    "importance" INTEGER NOT NULL DEFAULT 5,
+    "isPinned" BOOLEAN NOT NULL DEFAULT false,
+    "expiresAt" TIMESTAMP(3),
+    "metadata" JSONB,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "Memory_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "Project" (
+    "id" TEXT NOT NULL,
+    "ownerId" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "slug" TEXT NOT NULL,
+    "description" TEXT,
+    "techStack" TEXT[] DEFAULT ARRAY[]::TEXT[],
+    "status" "ProjectStatus" NOT NULL DEFAULT 'ACTIVE',
+    "repositoryUrl" TEXT,
+    "defaultBranch" TEXT NOT NULL DEFAULT 'main',
+    "metadata" JSONB,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "Project_pkey" PRIMARY KEY ("id")
+);
