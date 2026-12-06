@@ -208,3 +208,60 @@ CREATE TABLE "Project" (
     "updatedAt" TIMESTAMP(3) NOT NULL,
     CONSTRAINT "Project_pkey" PRIMARY KEY ("id")
 );
+CREATE TABLE "ProjectFile" (
+    "id" TEXT NOT NULL,
+    "projectId" TEXT NOT NULL,
+    "filePath" TEXT NOT NULL,
+    "language" TEXT,
+    "content" TEXT NOT NULL,
+    "contentHash" TEXT NOT NULL,
+    "version" INTEGER NOT NULL DEFAULT 1,
+    "sizeBytes" INTEGER NOT NULL DEFAULT 0,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "ProjectFile_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "DevelopmentTask" (
+    "id" TEXT NOT NULL,
+    "projectId" TEXT NOT NULL,
+    "assigneeId" TEXT,
+    "title" TEXT NOT NULL,
+    "description" TEXT,
+    "status" "TaskStatus" NOT NULL DEFAULT 'PENDING',
+    "priority" INTEGER NOT NULL DEFAULT 3,
+    "dependsOnIds" TEXT[] DEFAULT ARRAY[]::TEXT[],
+    "progressPercent" INTEGER NOT NULL DEFAULT 0,
+    "dueDate" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "DevelopmentTask_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "CodeChangeRecord" (
+    "id" TEXT NOT NULL,
+    "projectId" TEXT NOT NULL,
+    "filePath" TEXT NOT NULL,
+    "changeType" TEXT NOT NULL,
+    "diffPatch" TEXT NOT NULL,
+    "rationale" TEXT NOT NULL,
+    "status" "ProposalStatus" NOT NULL DEFAULT 'DRAFT',
+    "approvedById" TEXT,
+    "appliedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "CodeChangeRecord_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "TestResult" (
+    "id" TEXT NOT NULL,
+    "projectId" TEXT NOT NULL,
+    "suiteName" TEXT NOT NULL,
+    "passed" BOOLEAN NOT NULL,
+    "totalTests" INTEGER NOT NULL DEFAULT 0,
+    "passedTests" INTEGER NOT NULL DEFAULT 0,
+    "failedTests" INTEGER NOT NULL DEFAULT 0,
+    "durationMs" INTEGER NOT NULL DEFAULT 0,
+    "outputLog" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "TestResult_pkey" PRIMARY KEY ("id")
+);
