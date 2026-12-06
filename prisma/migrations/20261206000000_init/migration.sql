@@ -420,3 +420,70 @@ CREATE TABLE "PaymentRecord" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "PaymentRecord_pkey" PRIMARY KEY ("id")
 );
+-- CreateIndexes
+CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+CREATE INDEX "User_email_idx" ON "User"("email");
+CREATE INDEX "User_role_idx" ON "User"("role");
+CREATE INDEX "User_status_idx" ON "User"("status");
+
+CREATE UNIQUE INDEX "Session_refreshTokenHash_key" ON "Session"("refreshTokenHash");
+CREATE INDEX "Session_userId_idx" ON "Session"("userId");
+CREATE INDEX "Session_expiresAt_idx" ON "Session"("expiresAt");
+
+CREATE UNIQUE INDEX "PasswordResetToken_tokenHash_key" ON "PasswordResetToken"("tokenHash");
+CREATE INDEX "PasswordResetToken_userId_idx" ON "PasswordResetToken"("userId");
+
+CREATE UNIQUE INDEX "EmailVerificationToken_tokenHash_key" ON "EmailVerificationToken"("tokenHash");
+CREATE INDEX "EmailVerificationToken_userId_idx" ON "EmailVerificationToken"("userId");
+
+CREATE UNIQUE INDEX "SystemModuleConfig_moduleKey_key" ON "SystemModuleConfig"("moduleKey");
+CREATE UNIQUE INDEX "AIProvider_slug_key" ON "AIProvider"("slug");
+CREATE UNIQUE INDEX "AIModelConfig_modelId_key" ON "AIModelConfig"("modelId");
+CREATE INDEX "AIModelConfig_providerId_idx" ON "AIModelConfig"("providerId");
+
+CREATE INDEX "Conversation_userId_updatedAt_idx" ON "Conversation"("userId", "updatedAt");
+CREATE INDEX "Conversation_projectId_idx" ON "Conversation"("projectId");
+CREATE INDEX "Message_conversationId_createdAt_idx" ON "Message"("conversationId", "createdAt");
+
+CREATE INDEX "AIUsageRecord_userId_createdAt_idx" ON "AIUsageRecord"("userId", "createdAt");
+CREATE INDEX "AIUsageRecord_providerId_createdAt_idx" ON "AIUsageRecord"("providerId", "createdAt");
+
+CREATE INDEX "BrainPlan_userId_createdAt_idx" ON "BrainPlan"("userId", "createdAt");
+CREATE INDEX "BrainTask_planId_stepOrder_idx" ON "BrainTask"("planId", "stepOrder");
+
+CREATE INDEX "Memory_userId_category_idx" ON "Memory"("userId", "category");
+CREATE INDEX "Memory_projectId_idx" ON "Memory"("projectId");
+CREATE INDEX "Memory_expiresAt_idx" ON "Memory"("expiresAt");
+
+CREATE UNIQUE INDEX "Project_slug_key" ON "Project"("slug");
+CREATE INDEX "Project_ownerId_idx" ON "Project"("ownerId");
+CREATE INDEX "Project_status_idx" ON "Project"("status");
+
+CREATE UNIQUE INDEX "ProjectFile_projectId_filePath_key" ON "ProjectFile"("projectId", "filePath");
+CREATE INDEX "ProjectFile_projectId_idx" ON "ProjectFile"("projectId");
+
+CREATE INDEX "DevelopmentTask_projectId_status_idx" ON "DevelopmentTask"("projectId", "status");
+CREATE INDEX "CodeChangeRecord_projectId_status_idx" ON "CodeChangeRecord"("projectId", "status");
+CREATE INDEX "TestResult_projectId_createdAt_idx" ON "TestResult"("projectId", "createdAt");
+
+CREATE UNIQUE INDEX "GitHubConnection_userId_githubUserId_key" ON "GitHubConnection"("userId", "githubUserId");
+CREATE INDEX "GitHubConnection_userId_idx" ON "GitHubConnection"("userId");
+
+CREATE UNIQUE INDEX "RepositoryRecord_connectionId_githubRepoId_key" ON "RepositoryRecord"("connectionId", "githubRepoId");
+CREATE INDEX "RepositoryRecord_projectId_idx" ON "RepositoryRecord"("projectId");
+
+CREATE UNIQUE INDEX "TechCatalogEntry_name_key" ON "TechCatalogEntry"("name");
+CREATE INDEX "TechCatalogEntry_category_idx" ON "TechCatalogEntry"("category");
+
+CREATE INDEX "SelfDevProposal_status_idx" ON "SelfDevProposal"("status");
+CREATE INDEX "AuditLog_actorId_createdAt_idx" ON "AuditLog"("actorId", "createdAt");
+CREATE INDEX "AuditLog_action_idx" ON "AuditLog"("action");
+
+CREATE INDEX "SecurityEvent_severity_resolved_idx" ON "SecurityEvent"("severity", "resolved");
+CREATE INDEX "SecurityEvent_createdAt_idx" ON "SecurityEvent"("createdAt");
+
+CREATE INDEX "BackgroundJob_status_scheduledAt_idx" ON "BackgroundJob"("status", "scheduledAt");
+CREATE UNIQUE INDEX "SubscriptionPlan_code_key" ON "SubscriptionPlan"("code");
+CREATE UNIQUE INDEX "UserSubscription_userId_key" ON "UserSubscription"("userId");
+CREATE UNIQUE INDEX "PaymentRecord_providerPaymentId_key" ON "PaymentRecord"("providerPaymentId");
+CREATE INDEX "PaymentRecord_userId_createdAt_idx" ON "PaymentRecord"("userId", "createdAt");
