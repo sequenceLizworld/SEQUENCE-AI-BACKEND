@@ -1,0 +1,627 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  OWNER
+  ADMIN
+  APPROVED_USER
+  STANDARD_USER
+}
+
+enum AccountStatus {
+  ACTIVE
+  PENDING_VERIFICATION
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum MessageRole {
+  SYSTEM
+  USER
+  ASSISTANT
+  TOOL
+}
+
+enum MemoryCategory {
+  CONVERSATION_SUMMARY
+  USER_PREFERENCE
+  PROJECT_CONTEXT
+  DECISION
+  TASK_OUTCOME
+  DEVELOPMENT_HISTORY
+  APPROVED_INSTRUCTION
+  SYSTEM_KNOWLEDGE
+}
+
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  PAUSED
+  COMPLETED
+  ARCHIVED
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  AWAITING_APPROVAL
+  APPROVED
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum ProposalStatus {
+  DRAFT
+  TESTING
+  AWAITING_OWNER_APPROVAL
+  APPROVED
+  REJECTED
+  APPLIED
+  ROLLED_BACK
+  FAILED
+}
+
+enum SecuritySeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+  UNCONFIGURED
+}
+
+model User {
+  id                  String        @id @default(uuid())
+  email               String        @unique
+  passwordHash        String
+  fullName            String
+  avatarUrl           String?
+  role                UserRole      @default(STANDARD_USER)
+  status              AccountStatus @default(PENDING_VERIFICATION)
+  emailVerified       Boolean       @default(false)
+  failedLoginAttempts Int           @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  sessions            Session[]
+  passwordResets      PasswordResetToken[]
+  emailVerifications  EmailVerificationToken[]
+  conversations       Conversation[]
+  memories            Memory[]
+  projects            Project[]
+  assignedTasks       DevelopmentTask[]        @relation("TaskAssignee")
+  brainPlans          BrainPlan[]
+  aiUsageRecords      AIUsageRecord[]
+  githubConnections   GitHubConnection[]
+  auditLogs           AuditLog[]               @relation("AuditActor")
+  securityEvents      SecurityEvent[]
+  selfDevProposals    SelfDevProposal[]        @relation("ProposalCreator")
+  reviewedProposals   SelfDevProposal[]        @relation("ProposalReviewer")
+  subscription        UserSubscription?
+  paymentRecords      PaymentRecord[]
+
+  @@index([email])
+  @@index([role])
+  @@index([status])
+}
+
+model Session {
+  id               String    @id @default(uuid())
+  userId           String
+  refreshTokenHash String    @unique
+  userAgent        String?
+  ipAddress        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model SystemModuleConfig {
+  id          String   @id @default(uuid())
+  moduleKey   String   @unique
+  displayName String
+  description String
+  isEnabled   Boolean  @default(true)
+  config      Json?
+  updatedBy   String?
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+}
+
+model AIProvider {
+  id           String   @id @default(uuid())
+  slug         String   @unique
+  name         String
+  isEnabled    Boolean  @default(true)
+  isConfigured Boolean  @default(false)
+  baseUrl      String?
+  metadata     Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  models       AIModelConfig[]
+  usageRecords AIUsageRecord[]
+}
+
+model AIModelConfig {
+  id                String   @id @default(uuid())
+  providerId        String
+  modelId           String   @unique
+  displayName       String
+  isDefault         Boolean  @default(false)
+  isEnabled         Boolean  @default(true)
+  supportsStreaming Boolean  @default(true)
+  supportsTools     Boolean  @default(true)
+  maxContextTokens  Int      @default(128000)
+  maxOutputTokens   Int      @default(8192)
+  inputCostPer1M    Float    @default(0)
+  outputCostPer1M   Float    @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  provider      AIProvider      @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  conversations Conversation[]
+  usageRecords  AIUsageRecord[]
+
+  @@index([providerId])
+}
+
+model Conversation {
+  id           String   @id @default(uuid())
+  userId       String
+  projectId    String?
+  modelId      String?
+  title        String   @default("New Conversation")
+  systemPrompt String?
+  isArchived   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project      Project?        @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  model        AIModelConfig?  @relation(fields: [modelId], references: [id], onDelete: SetNull)
+  messages     Message[]
+  usageRecords AIUsageRecord[]
+
+  @@index([userId, updatedAt])
+  @@index([projectId])
+}
+
+model Message {
+  id             String      @id @default(uuid())
+  conversationId String
+  role           MessageRole
+  content        String
+  tokenCount     Int         @default(0)
+  metadata       Json?
+  createdAt      DateTime    @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model AIUsageRecord {
+  id               String   @id @default(uuid())
+  userId           String
+  providerId       String
+  modelConfigId    String?
+  conversationId   String?
+  operationType    String   @default("CHAT")
+  promptTokens     Int      @default(0)
+  completionTokens Int      @default(0)
+  totalTokens      Int      @default(0)
+  estimatedCostUsd Float    @default(0)
+  latencyMs        Int      @default(0)
+  success          Boolean  @default(true)
+  errorMessage     String?
+  createdAt        DateTime @default(now())
+
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider     AIProvider     @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  modelConfig  AIModelConfig? @relation(fields: [modelConfigId], references: [id], onDelete: SetNull)
+  conversation Conversation?  @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([providerId, createdAt])
+}
+
+model BrainPlan {
+  id               String     @id @default(uuid())
+  userId           String
+  projectId        String?
+  goal             String
+  reasoningSummary String?
+  status           TaskStatus @default(PENDING)
+  requiresApproval Boolean    @default(false)
+  resultSummary    String?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  tasks   BrainTask[]
+
+  @@index([userId, createdAt])
+}
+
+model BrainTask {
+  id               String     @id @default(uuid())
+  planId           String
+  stepOrder        Int
+  title            String
+  description      String
+  serviceTarget    String
+  dependsOnTaskIds String[]   @default([])
+  status           TaskStatus @default(PENDING)
+  requiresApproval Boolean    @default(false)
+  inputPayload     Json?
+  outputPayload    Json?
+  errorMessage     String?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  plan BrainPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, stepOrder])
+}
+
+model Memory {
+  id          String         @id @default(uuid())
+  userId      String
+  projectId   String?
+  category    MemoryCategory
+  title       String
+  content     String
+  tags        String[]       @default([])
+  importance  Int            @default(5)
+  isPinned    Boolean        @default(false)
+  expiresAt   DateTime?
+  metadata    Json?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([userId, category])
+  @@index([projectId])
+  @@index([expiresAt])
+}
+
+model Project {
+  id             String        @id @default(uuid())
+  ownerId        String
+  name           String
+  slug           String        @unique
+  description    String?
+  techStack      String[]      @default([])
+  status         ProjectStatus @default(ACTIVE)
+  repositoryUrl  String?
+  defaultBranch  String        @default("main")
+  metadata       Json?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  owner             User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  files             ProjectFile[]
+  tasks             DevelopmentTask[]
+  conversations     Conversation[]
+  memories          Memory[]
+  brainPlans        BrainPlan[]
+  codeChanges       CodeChangeRecord[]
+  testResults       TestResult[]
+  repositoryRecords RepositoryRecord[]
+
+  @@index([ownerId])
+  @@index([status])
+}
+
+model ProjectFile {
+  id          String   @id @default(uuid())
+  projectId   String
+  filePath    String
+  language    String?
+  content     String
+  contentHash String
+  version     Int      @default(1)
+  sizeBytes   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, filePath])
+  @@index([projectId])
+}
+
+model DevelopmentTask {
+  id              String     @id @default(uuid())
+  projectId       String
+  assigneeId      String?
+  title           String
+  description     String?
+  status          TaskStatus @default(PENDING)
+  priority        Int        @default(3)
+  dependsOnIds    String[]   @default([])
+  progressPercent Int        @default(0)
+  dueDate         DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  project  Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignee User?   @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, status])
+}
+
+model CodeChangeRecord {
+  id              String         @id @default(uuid())
+  projectId       String
+  filePath        String
+  changeType      String
+  diffPatch       String
+  rationale       String
+  status          ProposalStatus @default(DRAFT)
+  approvedById    String?
+  appliedAt       DateTime?
+  createdAt       DateTime       @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, status])
+}
+
+model TestResult {
+  id          String   @id @default(uuid())
+  projectId   String
+  suiteName   String
+  passed      Boolean
+  totalTests  Int      @default(0)
+  passedTests Int      @default(0)
+  failedTests Int      @default(0)
+  durationMs  Int      @default(0)
+  outputLog   String
+  createdAt   DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+}
+
+model GitHubConnection {
+  id                  String    @id @default(uuid())
+  userId              String
+  githubUserId        String
+  githubUsername      String
+  encryptedToken      String
+  scopes              String[]  @default([])
+  isActive            Boolean   @default(true)
+  lastSyncedAt        DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repositories RepositoryRecord[]
+
+  @@unique([userId, githubUserId])
+  @@index([userId])
+}
+
+model RepositoryRecord {
+  id            String    @id @default(uuid())
+  connectionId  String
+  projectId     String?
+  githubRepoId  String
+  fullName      String
+  defaultBranch String    @default("main")
+  isPrivate     Boolean   @default(true)
+  htmlUrl       String
+  description   String?
+  language      String?
+  lastSyncedAt  DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  connection GitHubConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  project    Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@unique([connectionId, githubRepoId])
+  @@index([projectId])
+}
+
+model TechCatalogEntry {
+  id                     String   @id @default(uuid())
+  name                   String   @unique
+  category               String
+  description            String
+  officialWebsite        String
+  sourceRepository       String?
+  license                String
+  commercialUseAllowed   Boolean?
+  licenseNotes           String?
+  apiAvailable           Boolean  @default(false)
+  pricingSummary         String
+  hardwareRequirements   String?
+  compatibility          String[] @default([])
+  securityConsiderations String?
+  integrationNotes       String?
+  lastVerifiedAt         DateTime @default(now())
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  @@index([category])
+}
+
+model SelfDevProposal {
+  id                 String         @id @default(uuid())
+  createdById        String
+  reviewedById       String?
+  title              String
+  rationale          String
+  targetFiles        String[]       @default([])
+  branchName         String?
+  diffSummary        String
+  testReport         String?
+  securityCheckNotes String?
+  backupSnapshot     Json?
+  status             ProposalStatus @default(AWAITING_OWNER_APPROVAL)
+  reviewNotes        String?
+  appliedAt          DateTime?
+  rolledBackAt       DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  createdBy  User  @relation("ProposalCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  reviewedBy User? @relation("ProposalReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  actorId      String?
+  action       String
+  resourceType String
+  resourceId   String?
+  details      Json?
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([action])
+}
+
+model SecurityEvent {
+  id          String           @id @default(uuid())
+  userId      String?
+  eventType   String
+  severity    SecuritySeverity @default(MEDIUM)
+  description String
+  ipAddress   String?
+  metadata    Json?
+  resolved    Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([severity, resolved])
+  @@index([createdAt])
+}
+
+model BackgroundJob {
+  id          String     @id @default(uuid())
+  jobType     String
+  status      TaskStatus @default(PENDING)
+  payload     Json?
+  result      Json?
+  error       String?
+  attempts    Int        @default(0)
+  scheduledAt DateTime   @default(now())
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime   @default(now())
+
+  @@index([status, scheduledAt])
+}
+
+model SubscriptionPlan {
+  id                  String   @id @default(uuid())
+  code                String   @unique
+  name                String
+  description         String
+  monthlyPriceUsd     Float    @default(0)
+  monthlyAiCredits    Int      @default(1000)
+  maxProjects         Int      @default(3)
+  allowSelfDev        Boolean  @default(false)
+  stripePriceId       String?
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  subscriptions UserSubscription[]
+}
+
+model UserSubscription {
+  id                   String             @id @default(uuid())
+  userId               String             @unique
+  planId               String
+  status               SubscriptionStatus @default(ACTIVE)
+  remainingAiCredits   Int                @default(1000)
+  currentPeriodStart   DateTime           @default(now())
+  currentPeriodEnd     DateTime
+  externalSubId        String?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  user User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan SubscriptionPlan @relation(fields: [planId], references: [id])
+}
+
+model PaymentRecord {
+  id                String   @id @default(uuid())
+  userId            String
+  amountUsd         Float
+  currency          String   @default("USD")
+  provider          String   @default("STRIPE")
+  providerPaymentId String?  @unique
+  status            String
+  metadata          Json?
+  createdAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
