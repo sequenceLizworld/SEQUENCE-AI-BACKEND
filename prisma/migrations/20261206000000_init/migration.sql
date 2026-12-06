@@ -363,3 +363,60 @@ CREATE TABLE "SecurityEvent" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "SecurityEvent_pkey" PRIMARY KEY ("id")
 );
+CREATE TABLE "BackgroundJob" (
+    "id" TEXT NOT NULL,
+    "jobType" TEXT NOT NULL,
+    "status" "TaskStatus" NOT NULL DEFAULT 'PENDING',
+    "payload" JSONB,
+    "result" JSONB,
+    "error" TEXT,
+    "attempts" INTEGER NOT NULL DEFAULT 0,
+    "scheduledAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "startedAt" TIMESTAMP(3),
+    "completedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "BackgroundJob_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "SubscriptionPlan" (
+    "id" TEXT NOT NULL,
+    "code" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
+    "monthlyPriceUsd" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "monthlyAiCredits" INTEGER NOT NULL DEFAULT 1000,
+    "maxProjects" INTEGER NOT NULL DEFAULT 3,
+    "allowSelfDev" BOOLEAN NOT NULL DEFAULT false,
+    "stripePriceId" TEXT,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "SubscriptionPlan_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "UserSubscription" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "planId" TEXT NOT NULL,
+    "status" "SubscriptionStatus" NOT NULL DEFAULT 'ACTIVE',
+    "remainingAiCredits" INTEGER NOT NULL DEFAULT 1000,
+    "currentPeriodStart" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "currentPeriodEnd" TIMESTAMP(3) NOT NULL,
+    "externalSubId" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "UserSubscription_pkey" PRIMARY KEY ("id")
+);
+
+CREATE TABLE "PaymentRecord" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "amountUsd" DOUBLE PRECISION NOT NULL,
+    "currency" TEXT NOT NULL DEFAULT 'USD',
+    "provider" TEXT NOT NULL DEFAULT 'STRIPE',
+    "providerPaymentId" TEXT,
+    "status" TEXT NOT NULL,
+    "metadata" JSONB,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "PaymentRecord_pkey" PRIMARY KEY ("id")
+);
