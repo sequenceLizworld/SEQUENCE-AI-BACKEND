@@ -20,7 +20,13 @@ const envSchema = z.object({
     .string()
     .regex(/^[0-9a-fA-F]{64}$/, 'ENCRYPTION_KEY must be a 64-character hex string (32 bytes)'),
 
-  CORS_ORIGINS: z.string().default('http://localhost:3000'),
+  OWNER_BOOTSTRAP_SECRET: z
+    .string()
+    .min(32, 'OWNER_BOOTSTRAP_SECRET must be at least 32 characters when set')
+    .optional()
+    .default(''),
+
+  CORS_ORIGINS: z.string().default('http://localhost:5173,http://localhost:3000'),
 
   GEMINI_API_KEY: z.string().optional().default(''),
   GEMINI_DEFAULT_MODEL: z.string().default('gemini-2.5-flash'),
@@ -49,6 +55,7 @@ export const env = {
     .filter(Boolean),
   isProduction: parsed.data.NODE_ENV === 'production',
   isTest: parsed.data.NODE_ENV === 'test',
+  isOwnerBootstrapConfigured: parsed.data.OWNER_BOOTSTRAP_SECRET.trim().length >= 32,
   isGeminiConfigured: parsed.data.GEMINI_API_KEY.trim().length > 0,
   isGitHubOAuthConfigured:
     parsed.data.GITHUB_CLIENT_ID.trim().length > 0 && parsed.data.GITHUB_CLIENT_SECRET.trim().length > 0,
